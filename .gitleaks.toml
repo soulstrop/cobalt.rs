@@ -1,0 +1,15 @@
+title = "Repository gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# Add surgical false-positive allowlists below.
+# IMPORTANT: Always set `condition = "AND"` when combining `paths` + `regexes`,
+# otherwise `paths` and `regexes` are OR'd and every secret in that path is ignored.
+#
+# [[allowlists]]
+# description = "Example tightly scoped allowlist"
+# condition = "AND"
+# paths = ['''^path/to/file\.toml$''']
+# regexTarget = "line"
+# regexes = ['''^\s*PUBLIC_NON_SECRET_KEY\s*=\s*"[0-9a-f]{64}"\s*$''']
