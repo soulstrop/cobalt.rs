@@ -28,17 +28,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
       with:
+        persist-credentials: false
         fetch-depth: 0
     - name: Configure git
+      env:
+        ACTOR: ${{ github.actor }}
       run: |
-        git config --global user.name '${{ github.actor }}'
+        git config --global user.name "$ACTOR"
         git config --global user.email '<>'
     - name: Fetch template
       run: "git remote add template ${{ env.TEMPLATE_URL }} && git fetch template ${{ env.TEMPLATE_BRANCH }}"
     - name: Merge template
       run: "git checkout -b template-update && git merge template/${{ env.TEMPLATE_BRANCH }} -m 'chore: Update from template'"
+    - name: Configure git credentials for push
+      # checkout runs with persist-credentials: false; hand git the token only for the push steps
+      run: gh auth setup-git
+      env:
+        GH_TOKEN: ${{ github.token }}
     - name: Clear any existing branch
       run: "git push origin --delete template-update"
       continue-on-error: true

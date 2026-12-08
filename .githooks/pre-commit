@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks git --staged --redact --no-banner
+elif command -v mise >/dev/null 2>&1; then
+  exec mise exec -- gitleaks git --staged --redact --no-banner
+else
+  echo "pre-commit: gitleaks not found (run 'mise install' to install pinned tools)" >&2
+  exit 1
+fi

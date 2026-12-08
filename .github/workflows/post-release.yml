@@ -22,37 +22,43 @@ on:
 env:
   BIN_NAME: cobalt
 
-# We need this to be able to create releases.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   create-release:
     name: create-release
+    permissions:
+      contents: write # to create, upload to, and publish the release
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ env.TAG }}
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
       with:
+        persist-credentials: false
         fetch-depth: 1
     - name: Get the release version from the tag
       if: env.TAG == ''
-      run: echo "TAG=${{ github.ref_name }}" >> $GITHUB_ENV
+      env:
+        REF_NAME: ${{ github.ref_name }}
+      run: echo "TAG=${REF_NAME}" >> "$GITHUB_ENV"
     - name: Show the tag
       run: |
         echo "tag is: $TAG"
     - name: Generate Release Notes
       run: |
-        ./.github/workflows/release-notes.py --tag ${{ env.TAG }} --output notes-${{ env.TAG }}.md
-        cat notes-${{ env.TAG }}.md
+        ./.github/workflows/release-notes.py --tag "$TAG" --output "notes-$TAG.md"
+        cat "notes-$TAG.md"
     - name: Create GitHub release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release create $TAG --verify-tag --draft --title $TAG --notes-file notes-${{ env.TAG }}.md
+      run: gh release create "$TAG" --verify-tag --draft --title "$TAG" --notes-file "notes-$TAG.md"
   build-release:
     name: build-release
+    permissions:
+      contents: write # to create, upload to, and publish the release
     needs: create-release
     strategy:
       fail-fast: false
@@ -82,8 +88,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
       with:
+        persist-credentials: false
         fetch-depth: 1
     - name: Install packages (Ubuntu)
       if: matrix.build == 'linux' || matrix.build == 'linux-aarch64'
@@ -91,7 +98,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends xz-utils liblz4-tool
     - name: Install Rust
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca  # stable
       with:
         toolchain: ${{ matrix.rust }}
         targets: ${{ matrix.target }}
@@ -99,41 +106,48 @@ jobs:
       run: cargo build --target ${{ matrix.target }} --verbose --release
     - name: Build archive
       shell: bash
+      env:
+        TARGET: ${{ matrix.target }}
+        RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
+        MATRIX_OS: ${{ matrix.os }}
       run: |
-        outdir="./target/${{ matrix.target }}/release"
-        staging="${{ env.BIN_NAME }}-${{ needs.create-release.outputs.tag }}-${{ matrix.target }}"
+        outdir="./target/${TARGET}/release"
+        staging="${BIN_NAME}-${RELEASE_TAG}-${TARGET}"
         mkdir -p "$staging"/{complete,doc}
         cp {README.md,LICENSE-*} "$staging/"
         cp CHANGELOG.md "$staging/doc/"
-        if [ "${{ matrix.os }}" = "windows-2022" ]; then
-          cp "target/${{ matrix.target }}/release/${{ env.BIN_NAME }}.exe" "$staging/"
+        if [ "$MATRIX_OS" = "windows-2022" ]; then
+          cp "${outdir}/${BIN_NAME}.exe" "$staging/"
           ls -l "$staging"
           cd "$staging"
           7z a "../$staging.zip" .
-          echo "ASSET=$staging.zip" >> $GITHUB_ENV
+          echo "ASSET=$staging.zip" >> "$GITHUB_ENV"
         else
-          cp "target/${{ matrix.target }}/release/${{ env.BIN_NAME }}" "$staging/"
+          cp "${outdir}/${BIN_NAME}" "$staging/"
           ls -l "$staging"
           tar czf "$staging.tar.gz" -C "$staging" .
-          echo "ASSET=$staging.tar.gz" >> $GITHUB_ENV
+          echo "ASSET=$staging.tar.gz" >> "$GITHUB_ENV"
         fi
     - name: Upload release archive
       env:
         GH_TOKEN: ${{ github.token }}
+        RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
       shell: bash
-      run: |
-        tag="${{ needs.create-release.outputs.tag }}"
-        gh release upload "$tag" ${{ env.ASSET }}
+      run: gh release upload "$RELEASE_TAG" "$ASSET"
   publish-release:
     name: Publish Release
+    permissions:
+      contents: write # to create, upload to, and publish the release
     needs: [create-release, build-release]
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
       with:
+        persist-credentials: false
         fetch-depth: 1
     - name: Publish Release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release edit "${{ needs.create-release.outputs.tag }}" --draft=false
+        RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
+      run: gh release edit "$RELEASE_TAG" --draft=false
