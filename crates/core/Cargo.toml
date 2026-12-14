@@ -22,7 +22,7 @@ preview_unstable = []
 [dependencies]
 cobalt-config = { version = "=0.19.9", path = "../config", features = ["unstable"] }
 ignore = "0.4.23"
-walkdir = "2.5.0"
+walkdir = "3.0.0"
 liquid-core = "0.26.9"
 log = "0.4.27"
 serde = "1.0.219"
