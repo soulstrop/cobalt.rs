@@ -422,9 +422,9 @@ checksum = "b05b61dc5112cbb17e4b6cd61790d9845d13888356391624cbe7e41efeac1e75"
 
 [[package]]
 name = "colorchoice-clap"
-version = "1.0.7"
+version = "1.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ff31f4fe290e780fe3bbec6b2eb9dbfdccd1630e79a104c221d99243de81493"
+checksum = "f34b0192c7dd5ebf59ac6733cb6abd6fa5f5cd326745078adefbc327a865dca9"
 dependencies = [
  "clap",
  "colorchoice",
